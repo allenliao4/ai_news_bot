@@ -203,7 +203,7 @@ def build_newsletter(ai_summary, keyword):
         <!-- Dig More Button -->
         <tr><td style="background-color:#16213e;padding:16px 36px;text-align:center;border-left:1px solid #2a2a4a;border-right:1px solid #2a2a4a;">
           <p style="color:#b0b0b0;font-size:12px;margin:0 0 10px 0;">Want to explore today's news further?</p>
-          <a href="http://localhost:5000" style="display:inline-block;padding:10px 28px;background-color:#56b4e9;color:#0a0a1a;text-decoration:none;border-radius:6px;font-size:14px;font-weight:bold;">Dig More</a>
+          <a href="http://127.0.0.1:5000" style="display:inline-block;padding:10px 28px;background-color:#56b4e9;color:#0a0a1a;text-decoration:none;border-radius:6px;font-size:14px;font-weight:bold;">Dig More</a>
         </td></tr>
         <!-- Footer -->
         <tr><td style="background-color:#0f0f23;padding:16px 36px;text-align:center;font-size:11px;color:#808080;border-radius:0 0 8px 8px;border:1px solid #2a2a4a;border-top:none;">
