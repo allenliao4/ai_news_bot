@@ -1,0 +1,18 @@
+
+# 環境變數檔案（含金鑰與密碼，絕對不可上傳）
+.env
+
+# Python 虛擬環境
+venv/
+
+# Python 快取檔案
+__pycache__/
+*.pyc
+*.pyo
+
+# IDE 設定
+.vscode/
+.idea/
+
+# macOS 系統檔案
+.DS_Store
