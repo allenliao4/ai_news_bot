@@ -16,3 +16,6 @@ __pycache__/
 
 # macOS 系統檔案
 .DS_Store
+
+# Generated news data
+today_news.json

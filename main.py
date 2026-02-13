@@ -1,5 +1,6 @@
 import os
 import re
+import json
 import feedparser
 import anthropic
 import yagmail
@@ -56,6 +57,37 @@ def fetch_ai_leader_tweets(count=5):
     return fetch_news(query, count=count)
 
 
+def save_news_context(entries, tweet_entries, ai_summary):
+    """Save today's news data to JSON for the chatbot to use"""
+    data = {
+        "date": datetime.now().strftime("%B %d, %Y"),
+        "ai_summary": ai_summary,
+        "articles": [],
+        "leader_articles": [],
+    }
+    for entry in entries:
+        summary = getattr(entry, "summary", "")
+        bullets = parse_bullet_points(summary) if summary else [entry.title]
+        data["articles"].append({
+            "title": entry.title,
+            "published": entry.published,
+            "bullets": bullets,
+        })
+    if tweet_entries:
+        for entry in tweet_entries:
+            summary = getattr(entry, "summary", "")
+            bullets = parse_bullet_points(summary) if summary else [entry.title]
+            data["leader_articles"].append({
+                "title": entry.title,
+                "published": entry.published,
+                "bullets": bullets,
+            })
+    news_file = os.path.join(os.path.dirname(__file__), "today_news.json")
+    with open(news_file, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+    print(f"  News context saved to {news_file}")
+
+
 def generate_summary_with_claude(entries, tweet_entries=None):
     """呼叫 Claude API，根據新聞內容產生英文 Executive Summary"""
 
@@ -103,9 +135,13 @@ Here are the AI leader social media related articles:
     else:
         tweet_section_prompt = "\n3"
 
-    prompt = f"""You are an expert AI industry analyst. Based on the following 5 news articles about Artificial Intelligence, please generate a professional English newsletter in **HTML format** with this exact structure:
+    prompt = f"""You are an expert AI industry analyst. Based on the following 5 news articles about Artificial Intelligence from TODAY, please generate a professional English DAILY newsletter in **HTML format** with this exact structure. IMPORTANT: Always refer to the timeframe as "today" — never "this week" or "recently". This is a daily newsletter about today's developments only.
 
-1. An executive summary section: use an <h2> heading "Executive Summary" followed by a <p> paragraph (3-4 sentences summarizing today's key AI developments).
+1. An executive summary section with three focused subsections:
+   - Use an <h2> heading "Executive Summary"
+   - Under <h3 style="color:#e8a838">"Impact on Software Startup Founders"</h3>: analyze how today's news affects software startup founders — opportunities, threats, strategic considerations. Keep it to exactly ONE short paragraph in a <p> tag (3-4 sentences max).
+   - Under <h3 style="color:#e8a838">"Talent Market Implications"</h3>: analyze how today's news affects the talent market — talent acquisition, talent retention, talent management, skill shifts, hiring strategy. Keep it to exactly ONE short paragraph in a <p> tag (3-4 sentences max).
+   - Under <h3 style="color:#e8a838">"Recommended Actions"</h3>: give concrete, actionable recommendations for a startup founder to stay on top of the trend and not fall behind. Be practical and grounded — do NOT create false urgency or hype that would freak people out. Frame recommendations as smart moves, not panic responses. Use <ul><li> with exactly 3 concise action items (1-2 sentences each).
 
 2. A detailed coverage section: use an <h2> heading "Detailed Coverage", then for each of the 5 articles:
    - Use <h3> for the original headline
@@ -114,6 +150,14 @@ Here are the AI leader social media related articles:
 {tweet_section_prompt}. Keep the tone professional but accessible, suitable for C-level executives.
 
 IMPORTANT: Output ONLY the HTML fragment (h2, h3, p, ul, li tags). Do NOT include <html>, <head>, <body>, or any wrapper tags. Do NOT use markdown formatting.
+
+STYLING RULES (apply inline styles to EVERY element):
+- <h2>: style="color:#56b4e9;margin:16px 0 6px 0;font-size:18px;"
+- <h3>: style="color:#e8a838;margin:10px 0 4px 0;font-size:15px;"
+- <p>: style="margin:4px 0 8px 0;"
+- <ul>: style="margin:4px 0 8px 0;padding-left:20px;"
+- <li>: style="margin:2px 0;"
+Keep everything compact with minimal spacing. CRITICAL: Do NOT add any blank lines between HTML elements. Output all HTML tags directly adjacent to each other with no empty lines in between.
 
 Here are today's articles:
 
@@ -143,21 +187,26 @@ def build_newsletter(ai_summary, keyword):
 <!DOCTYPE html>
 <html>
 <head><meta charset="utf-8"></head>
-<body style="margin:0;padding:0;background-color:#f4f4f7;font-family:Arial,Helvetica,sans-serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4f4f7;padding:20px 0;">
+<body style="margin:0;padding:0;background-color:#1a1a2e;font-family:Arial,Helvetica,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#1a1a2e;padding:20px 0;">
     <tr><td align="center">
       <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;">
         <!-- Header -->
-        <tr><td style="background:linear-gradient(135deg,#1a2a6c,#2d4aa8);padding:30px 40px;text-align:center;border-radius:8px 8px 0 0;">
-          <h1 style="margin:0;color:#ffffff;font-size:26px;letter-spacing:1px;">Daily AI Insights</h1>
-          <p style="margin:8px 0 0;color:#cfd8ef;font-size:14px;">{today}</p>
+        <tr><td style="background:linear-gradient(135deg,#0a2a4a,#1a3a5c);padding:24px 40px;text-align:center;border-radius:8px 8px 0 0;">
+          <h1 style="margin:0;color:#f0f0f0;font-size:24px;letter-spacing:1px;">Daily AI Insights</h1>
+          <p style="margin:6px 0 0;color:#b0b0b0;font-size:13px;">{today}</p>
         </td></tr>
         <!-- Content -->
-        <tr><td style="background-color:#ffffff;padding:30px 40px;line-height:1.7;color:#333333;font-size:15px;border-left:1px solid #e0e0e0;border-right:1px solid #e0e0e0;">
+        <tr><td style="background-color:#16213e;padding:24px 36px;line-height:1.6;color:#d4d4e4;font-size:14px;border-left:1px solid #2a2a4a;border-right:1px solid #2a2a4a;">
           {ai_summary}
         </td></tr>
+        <!-- Dig More Button -->
+        <tr><td style="background-color:#16213e;padding:16px 36px;text-align:center;border-left:1px solid #2a2a4a;border-right:1px solid #2a2a4a;">
+          <p style="color:#b0b0b0;font-size:12px;margin:0 0 10px 0;">Want to explore today's news further?</p>
+          <a href="http://localhost:5000" style="display:inline-block;padding:10px 28px;background-color:#56b4e9;color:#0a0a1a;text-decoration:none;border-radius:6px;font-size:14px;font-weight:bold;">Dig More</a>
+        </td></tr>
         <!-- Footer -->
-        <tr><td style="background-color:#f0f0f3;padding:20px 40px;text-align:center;font-size:12px;color:#888888;border-radius:0 0 8px 8px;border:1px solid #e0e0e0;border-top:none;">
+        <tr><td style="background-color:#0f0f23;padding:16px 36px;text-align:center;font-size:11px;color:#808080;border-radius:0 0 8px 8px;border:1px solid #2a2a4a;border-top:none;">
           Generated on {today} | Keyword: {keyword}<br>
           Powered by Claude AI
         </td></tr>
@@ -215,6 +264,10 @@ def main():
     print("Step 2: Generating AI-powered summary...")
     ai_summary = generate_summary_with_claude(entries, tweet_entries=tweet_entries)
 
+    # 步驟 2.5：儲存新聞資料供 chatbot 使用
+    print("Step 2.5: Saving news context for chatbot...")
+    save_news_context(entries, tweet_entries, ai_summary)
+
     # 步驟 3：組合電子報內容
     newsletter = build_newsletter(ai_summary, keyword)
 
@@ -226,6 +279,11 @@ def main():
     today = datetime.now().strftime("%B %d, %Y")
     subject = f"[Daily AI Insights] - {today}"
     send_email(subject, newsletter)
+
+    # 步驟 5：啟動 Dig More chatbot 伺服器
+    print("\nStep 4: Starting Dig More chatbot server...")
+    from chat_server import start_server
+    start_server()
 
 
 if __name__ == "__main__":
